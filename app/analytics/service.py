@@ -1,0 +1,2 @@
+def trainingCosts():
+    return ["wewe"]

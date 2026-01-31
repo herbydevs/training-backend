@@ -1,0 +1,82 @@
+version: "3.9"
+
+services:
+  # 1. Your existing PostgreSQL
+  db:
+    image: postgres:16
+    container_name: training_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-training_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-training_password}
+      POSTGRES_DB: ${POSTGRES_DB:-training_db}
+    ports:
+      - "5430:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - training_network
+
+  # 2. Redis for Caching/Tasks
+  redis:
+    image: redis:7-alpine
+    container_name: training_redis
+    restart: always
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"  # <--- Add this to see Redis from your MacBook
+    volumes:
+      - redisdata:/data
+    networks:
+      - training_network
+
+  # 3. Keycloak (Identity Management)
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: training_keycloak
+    command: start-dev
+    environment:
+      KC_DB: postgres
+      # Note: We point to your existing 'db' service
+      KC_DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-training_db}
+      KC_DB_USERNAME: ${POSTGRES_USER:-training_user}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-training_password}
+      # Initial Admin credentials
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin_password
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - training_network
+
+  # 4. Your FastAPI Backend
+  api:
+    build: .
+    container_name: training_api
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-training_user}:${POSTGRES_PASSWORD:-training_password}@db:5432/${POSTGRES_DB:-training_db}
+      REDIS_URL: redis://redis:6379
+      KEYCLOAK_URL: http://keycloak:8080
+      REDIS_HOST: redis
+    depends_on:
+      - db
+      - redis
+      - keycloak
+    networks:
+      - training_network
+
+networks:
+  training_network:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:

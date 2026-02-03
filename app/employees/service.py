@@ -33,7 +33,8 @@ async def newEmployee(db: AsyncSession, new_employee: Employee):
                 id=new_employee.id,
                 first_name=new_employee.first_name,
                 last_name=new_employee.last_name,
-                email=new_employee.email
+                email=new_employee.email,
+                section_id=new_employee.section_id
             )
             print(f"DEBUG: Returning employee: {ans}")
             return ans

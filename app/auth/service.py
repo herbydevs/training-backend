@@ -35,7 +35,7 @@ async def newUser(db: AsyncSession, user: UserCreate):
     if existing_kc_id:
         raise HTTPException(status_code=400, detail="User already exists in Keycloak")
     
-    if not emp.active:
+    if emp.active.__bool__ != True:
         raise HTTPException(status_code=400, detail="Employee is not active")
     # create user in keycloak
     try:

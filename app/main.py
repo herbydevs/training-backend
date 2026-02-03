@@ -8,6 +8,7 @@ from app.auth.routes import router as auth_router
 from app.employees.routes import router as employee_router
 from app.trainings.routes import router as training_router
 from app.database.database import Base, engine
+from app.sections.routes import router as section_router  # Ensure service is imported
 
 # THE LIFESPAN - Handles startup and shutdown cleanly
 @asynccontextmanager
@@ -37,6 +38,7 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(employee_router)
 app.include_router(training_router)
+app.include_router(section_router)
 
 @app.get("/")
 async def root():

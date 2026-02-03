@@ -2,6 +2,9 @@ from  sqlalchemy  import Column, Integer, String, DateTime, func
 from sqlalchemy.dialects.postgresql import JSONB
 from app.database.database import Base
 from sqlalchemy.dialects.postgresql import JSON
+from sqlalchemy.orm import relationship
+from sqlalchemy import ForeignKey
+from sqlalchemy.dialects.postgresql import UUID
 
 
 class Employee(Base):
@@ -14,6 +17,7 @@ class Employee(Base):
     last_name = Column(String, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
     past_sections = Column(JSON, nullable=True)
-    current_section = Column(String(255))
+    section_id = Column(UUID(as_uuid=True), ForeignKey("sections.id"), nullable=True)
     assigned_role = Column(Integer)  # Fixed: was String, should be Integer
-    active = bool() # Added active field
+    active = bool(False) # Added active field
+    section = relationship("Section", back_populates="employees")
